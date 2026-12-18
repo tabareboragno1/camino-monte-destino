@@ -60,17 +60,18 @@ const initial=[
 {date:'2026-12-14',km:2.08,minutes:26,steps:2584},
 {date:'2026-12-15',km:3.29,minutes:38,steps:4314},
 {date:'2026-12-17',km:3.33,minutes:35,steps:4072},
-{date:'2026-12-18',km:3.60,minutes:38,extraSeconds:26,steps:4522}
+{date:'2026-12-18',km:3.60,durationSeconds:2306,steps:4522}
 ];
 let walks;
 try{
 const saved=JSON.parse(localStorage.getItem(KEY));
-walks=saved? [...initial,...saved.filter(s=>!initial.some(i=>i.date===s.date&&i.km===s.km))]:initial;
+walks=saved? [...initial,...saved.filter(s=>!initial.some(i=>i.date===s.date))]:initial;
 }catch(e){walks=initial}
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('es-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function render(){
-const km=walks.reduce((s,w)=>s+w.km,0), totalSeconds=walks.reduce((s,w)=>s+((w.minutes||0)*60+(w.extraSeconds||0)),0), mins=Math.floor(totalSeconds/60), pct=km/2865*100;
+const durationOf=w=>w.durationSeconds??((w.minutes||0)*60+(w.extraSeconds||0)+(w.seconds||0));
+const km=walks.reduce((s,w)=>s+w.km,0), totalSeconds=walks.reduce((s,w)=>s+durationOf(w),0), mins=Math.floor(totalSeconds/60), pct=km/2865*100;
 $('total').textContent=fmt(km);$('walks').textContent=walks.length;
 $('time').textContent=mins>=60?Math.floor(mins/60)+' h '+String(mins%60).padStart(2,'0')+' min':mins+' min';
 $('percent').textContent=fmt(pct)+' %';$('bar').style.width=Math.min(100,pct)+'%';
@@ -82,7 +83,8 @@ if(!walks.length){hist.innerHTML='<p class="empty">Todavía no hay pasos registr
 const d=new Date(w.date+'T12:00:00').toLocaleDateString('es-FR',{day:'2-digit',month:'short',year:'numeric'});
 const div=document.createElement('div');div.className='entry';
 const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small'),right=document.createElement('div');
-strong.textContent=d;small.textContent=(w.minutes?(w.extraSeconds? w.minutes+' min '+String(w.extraSeconds).padStart(2,'0')+' s':w.minutes+' min'):'Duración no indicada')+(w.steps?' · '+Number(w.steps).toLocaleString('es-FR')+' pasos':'');
+strong.textContent=d;const secs=durationOf(w), duration=secs?Math.floor(secs/60)+' min '+String(secs%60).padStart(2,'0')+' s':'Duración no indicada';
+small.textContent=duration+(w.steps?' · '+Number(w.steps).toLocaleString('es-FR')+' pasos':'');
 left.append(strong,small);right.className='km';right.textContent=fmt(w.km)+' km';div.append(left,right);hist.append(div);
 });
 }
